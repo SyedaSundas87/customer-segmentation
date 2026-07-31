@@ -1,0 +1,14 @@
+# render.yaml
+# This file lets Render auto-detect how to deploy your API.
+# It's optional — you can also configure these same settings by hand
+# in the Render dashboard (see README.md "Step 3").
+
+services:
+  - type: web
+    name: mall-segmentation-api
+    env: python
+    region: oregon
+    plan: free
+    rootDir: app
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "uvicorn main:app --host 0.0.0.0 --port $PORT"

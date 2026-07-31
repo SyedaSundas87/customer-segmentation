@@ -14,6 +14,7 @@ Then open http://127.0.0.1:8000/docs to test it in the browser.
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 import joblib
 import os
@@ -60,8 +61,8 @@ class PredictionOutput(BaseModel):
 
 @app.get("/")
 def read_root():
-    """Simple health check — visiting the API root confirms it's alive."""
-    return {"status": "ok", "message": "Mall Customer Segmentation API is running"}
+    """Serve the frontend index.html page."""
+    return FileResponse(os.path.join(BASE_DIR, "frontend", "index.html"))
 
 
 @app.post("/predict", response_model=PredictionOutput)

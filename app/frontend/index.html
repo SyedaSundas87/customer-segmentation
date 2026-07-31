@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Customer Segment Finder</title>
+<style>
+  :root {
+    --ink: #1b2430;
+    --paper: #f2ede3;
+    --panel: #ffffff;
+    --line: #d8d0c0;
+    --gold: #b8863b;
+    --teal: #1f5f5b;
+    --teal-dark: #163f3d;
+    --muted: #6b7280;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Georgia", "Iowan Old Style", serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  .wrap { max-width: 640px; width: 100%; }
+
+  .eyebrow {
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: 34px;
+    line-height: 1.15;
+    margin: 0 0 8px 0;
+    font-weight: 400;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 15px;
+    margin-bottom: 32px;
+    font-family: -apple-system, sans-serif;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    padding: 32px;
+  }
+
+  .field { margin-bottom: 22px; }
+
+  label {
+    display: block;
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--teal-dark);
+    margin-bottom: 8px;
+  }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  input[type="range"] {
+    flex: 1;
+    accent-color: var(--teal);
+  }
+
+  .value {
+    font-family: "Courier New", monospace;
+    font-size: 16px;
+    min-width: 56px;
+    text-align: right;
+    color: var(--ink);
+  }
+
+  button {
+    width: 100%;
+    background: var(--teal-dark);
+    color: var(--paper);
+    border: none;
+    padding: 16px;
+    font-family: "Courier New", monospace;
+    font-size: 13px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: background 0.15s ease;
+  }
+
+  button:hover { background: var(--teal); }
+  button:disabled { background: var(--muted); cursor: wait; }
+
+  .result {
+    margin-top: 24px;
+    padding: 22px;
+    border: 1px solid var(--gold);
+    background: #faf6ec;
+    display: none;
+  }
+
+  .result.show { display: block; }
+
+  .result .label {
+    font-family: "Courier New", monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 6px;
+  }
+
+  .result .segment {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+
+  .result .cluster-id {
+    font-family: "Courier New", monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .error {
+    margin-top: 24px;
+    padding: 16px 22px;
+    border: 1px solid #b0453f;
+    background: #fbecea;
+    color: #8f3a34;
+    font-family: -apple-system, sans-serif;
+    font-size: 14px;
+    display: none;
+  }
+
+  .error.show { display: block; }
+
+  footer {
+    margin-top: 20px;
+    font-family: -apple-system, sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="eyebrow">Mall Customer Segmentation</div>
+    <h1>Where does this customer fit?</h1>
+    <div class="sub">Move the sliders to describe a shopper, then find their segment — powered by a K-Means model trained on 200 mall customers.</div>
+
+    <div class="card">
+      <div class="field">
+        <label for="income">Annual Income</label>
+        <div class="field-row">
+          <input type="range" id="income" min="0" max="150" value="60" />
+          <span class="value" id="incomeVal">$60k</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="spending">Spending Score</label>
+        <div class="field-row">
+          <input type="range" id="spending" min="1" max="100" value="50" />
+          <span class="value" id="spendingVal">50</span>
+        </div>
+      </div>
+
+      <button id="predictBtn">Find Segment</button>
+
+      <div class="result" id="result">
+        <div class="label">Predicted Segment</div>
+        <div class="segment" id="segmentName">—</div>
+        <div class="cluster-id" id="clusterId"></div>
+      </div>
+
+      <div class="error" id="error"></div>
+    </div>
+
+    <footer>Backend: FastAPI + scikit-learn, deployed on Render</footer>
+  </div>
+
+<script>
+  // Served by FastAPI directly, so API is on the same host/origin
+  const API_BASE_URL = window.location.origin;
+
+  const incomeSlider = document.getElementById("income");
+  const spendingSlider = document.getElementById("spending");
+  const incomeVal = document.getElementById("incomeVal");
+  const spendingVal = document.getElementById("spendingVal");
+  const predictBtn = document.getElementById("predictBtn");
+  const resultBox = document.getElementById("result");
+  const segmentName = document.getElementById("segmentName");
+  const clusterId = document.getElementById("clusterId");
+  const errorBox = document.getElementById("error");
+
+  incomeSlider.addEventListener("input", () => {
+    incomeVal.textContent = "$" + incomeSlider.value + "k";
+  });
+
+  spendingSlider.addEventListener("input", () => {
+    spendingVal.textContent = spendingSlider.value;
+  });
+
+  predictBtn.addEventListener("click", async () => {
+    resultBox.classList.remove("show");
+    errorBox.classList.remove("show");
+    predictBtn.disabled = true;
+    predictBtn.textContent = "Predicting…";
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/predict`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          annual_income: Number(incomeSlider.value),
+          spending_score: Number(spendingSlider.value),
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`);
+      }
+
+      const data = await response.json();
+      segmentName.textContent = data.segment_name;
+      clusterId.textContent = "Cluster #" + data.cluster_id;
+      resultBox.classList.add("show");
+    } catch (err) {
+      errorBox.textContent =
+          "Couldn't reach the model API. Is the backend running and is API_BASE_URL set correctly? (" +
+          err.message + ")";
+      errorBox.classList.add("show");
+    } finally {
+      predictBtn.disabled = false;
+      predictBtn.textContent = "Find Segment";
+    }
+  });
+</script>
+</body>
+</html>

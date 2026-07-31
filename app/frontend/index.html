@@ -247,8 +247,8 @@
       resultBox.classList.add("show");
     } catch (err) {
       errorBox.textContent =
-          "Couldn't reach the model API. Is the backend running and is API_BASE_URL set correctly? (" +
-          err.message + ")";
+        "Couldn't reach the model API. Is the backend running and is API_BASE_URL set correctly? (" +
+        err.message + ")";
       errorBox.classList.add("show");
     } finally {
       predictBtn.disabled = false;
